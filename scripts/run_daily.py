@@ -42,6 +42,11 @@ def markets_to_fetch(today) -> list[str]:
     return [k for k in MARKETS if not engines.market_retired(k, today)]
 
 
+def usable_days(panel, market: str, today):
+    """What a night may trade on: finished days only, and for stocks regular sessions only (data.regular_days)."""
+    return data.regular_days(data.complete_days(panel, today), market)
+
+
 def live_summary(skips, states: dict | None = None, today=None) -> dict:
     eq = pd.read_csv(LIVE / "equity.csv", parse_dates=["date"]) if (LIVE / "equity.csv").exists() else None
     tr = pd.read_csv(LIVE / "trades.csv") if (LIVE / "trades.csv").exists() else pd.DataFrame()
@@ -73,13 +78,15 @@ def main():
     LIVE.mkdir(parents=True, exist_ok=True)
     state_path = LIVE / "state.json"
     state = json.loads(state_path.read_text()) if state_path.exists() else live.init_state()
-    panels, splits = {}, {}
+    panels, splits, dropped_days = {}, {}, {}
     for k, m in MARKETS.items():
         if k not in markets_to_fetch(today):
             print(f"{k}: every account has retired; no prices fetched")
             continue
         try:
-            fresh = data.complete_days(data.fetch(m, DATA_START), today)
+            fresh, dropped_days[k] = usable_days(data.fetch(m, DATA_START), k, today)
+            for line in dropped_days[k]:
+                print(f"{k}: not a regular session, left out: {line}")
         except Exception as exc:  # a failed source skips that market; it never trades on bad data
             print(f"{k}: fetch failed: {exc}")
             panels[k] = None
@@ -125,7 +132,12 @@ def main():
     backtest = json.loads((RES / "backtest" / "summary.json").read_text())
     summary = {
         "generated_at": pd.Timestamp.now(tz="UTC").isoformat(timespec="minutes"),
-        "live": {**live_summary(state["skips"], state["accounts"], today), "challengers": challengers.summary(state)},
+        "live": {
+            **live_summary(state["skips"], state["accounts"], today),
+            "challengers": challengers.summary(state),
+            # Price rows left out tonight because they were not a regular stock session; empty on a normal night.
+            "dropped_days": {k: v for k, v in dropped_days.items() if v},
+        },
         "backtest": backtest,
     }
     (RES / "summary.json").write_text(json.dumps(summary, indent=2, default=str))

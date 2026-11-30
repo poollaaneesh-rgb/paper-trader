@@ -22,3 +22,30 @@ def test_summary_carries_each_accounts_next_weights(tmp_path, monkeypatch):
     assert out["accounts"][name]["targets"] == {"SPY": 0.6, "TLT": 0.1235}
     other = next(n for n in engines.ACCOUNTS if n != name)
     assert out["accounts"][other]["targets"] == {}
+
+
+def test_a_night_trades_on_finished_regular_sessions_only():
+    # Monday 04:17 UTC under the 23-hour day: a row dated Sunday (the night session, stamped by calendar date) and a
+    # row dated today (the next trade date, still forming) both stay out; Friday is the last day traded on.
+    import pandas as pd
+
+    from paper_trader.data import Panel
+    from tests.conftest import make_panel
+
+    rd = _load()
+    p = make_panel(n_days=40, freq="B")
+    friday = p.dates[p.dates.dayofweek == 4].max()
+    p = p.truncate(friday)
+    sunday, monday = friday + pd.Timedelta(days=2), friday + pd.Timedelta(days=3)
+    frames = []
+    for f in (p.open, p.close, p.volume):
+        f = f.copy()
+        f.loc[sunday] = f.iloc[-1]
+        f.loc[monday] = f.iloc[-1]
+        frames.append(f)
+    out, dropped = rd.usable_days(Panel(*frames), "stocks", monday)
+    assert out.dates.max() == friday
+    assert dropped == [f"{sunday.date()}: dated on a weekend"]
+    # Coins trade every day: the same rows are a finished Sunday and a forming Monday.
+    out, dropped = rd.usable_days(Panel(*frames), "crypto", monday)
+    assert out.dates.max() == sunday and dropped == []

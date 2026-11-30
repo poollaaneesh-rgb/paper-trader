@@ -91,3 +91,22 @@ After three live weeks the crypto tournament (-9.7%) and ML (-13.2%) accounts tr
 - **Strategy breadth:** mean reversion and trend can hold more than N names; weights shrink rather than the list being cut.
 - **ML turnover:** the original daily re-ranking turned over about 57% of the stock account a day, and costs decided its result; the self-tuning layer's band and hold entries are that experiment, and most of their backtest gain is the fees they save.
 - **Self-tuning is fragile:** the result moves a lot with the layer's own window and margin, three of the four tuned accounts fell short of holding their universe at equal weight (ML crypto ended above a five-coin hold), and a shuffled-picks control reproduces much of the stock result. The live record, with its change log, is the only evidence that counts.
+
+## Market hours: regular sessions only (2026-11-30)
+
+From 6 December 2026 US stocks trade an overnight session, 9 PM to 4 AM New York, Sunday night to Friday night, on
+Nasdaq, NYSE Arca, Cboe EDGX, MEMX and 24X. The official session, its auctions and the official open and close stay
+9:30 AM to 4 PM. This system decides on daily closes and fills at the next official open, so its rules do not change.
+
+What could change is how a price source stamps the new hours. Two checks keep a night's trading out of the record:
+
+- `data.complete_days` keeps days strictly before the run's UTC date. The run fires at 04:17 UTC, 11:17 PM New York,
+  when the overnight session is two hours old; its trades carry the next trade date, which is the run's UTC date, so
+  that candle is dropped as still forming. This was already true and is now pinned by a test.
+- `data.regular_days` (new) drops a stock row dated on a weekend, and a row whose volume is under 10% of its 20-day
+  median. The thinnest real day in the stored history, 2015 to 2026, was a half day at 26%. A dropped row is never
+  traded on or stored, the run prints it, and `summary.json` lists it under `live.dropped_days`.
+
+Not checked by code: whether a source ever folds night trades into a weekday's open or close. Yahoo's daily candles
+have left out the pre-market and after-hours sessions for years; the first runs after 6 December are the evidence.
+The default is the owner's to change: trading the night session would need a night price source and rules for it.

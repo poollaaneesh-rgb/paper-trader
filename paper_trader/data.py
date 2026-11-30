@@ -36,6 +36,35 @@ def complete_days(panel: Panel, today_utc) -> Panel:
     return panel.truncate(last)
 
 
+# From 6 December 2026 US stocks trade an overnight session (9 PM to 4 AM New York, Sunday night to Friday night).
+# The official session, its open and its close stay 9:30 AM to 4 PM, and a daily candle should stay that session's.
+# Nothing here controls how a price source stamps the new hours, so a stock day counts only if it looks like a
+# regular session: dated on a weekday, with at least THIN_DAY of the usual shares traded. The thinnest real day in
+# the stored history (2015 to 2026, a half day) had 26% of its 20-day median; a night session trades a few percent.
+THIN_DAY = 0.10
+THIN_WINDOW = 20
+
+
+def regular_days(panel: Panel, market: str) -> tuple[Panel, list[str]]:
+    """Stocks only: the panel without rows that are not a regular session, and one line for each row dropped.
+
+    A dropped row is never traded on and never stored. If a real day is dropped (a source that sent no volume),
+    it is picked up on the first night it arrives whole, because the run processes every day after the last one.
+    """
+    if market != "stocks" or panel.close.empty:
+        return panel, []
+    dropped: dict[pd.Timestamp, str] = {d: "dated on a weekend" for d in panel.dates[panel.dates.dayofweek >= 5]}
+    shares = panel.volume.drop(index=list(dropped)).sum(axis=1, skipna=True)
+    usual = shares.rolling(THIN_WINDOW).median().shift(1)
+    for d in shares.index[shares < THIN_DAY * usual]:
+        dropped[d] = f"volume is {shares[d] / usual[d]:.1%} of the {THIN_WINDOW}-day median, under {THIN_DAY:.0%}"
+    if not dropped:
+        return panel, []
+    keep = ~panel.dates.isin(list(dropped))
+    notes = [f"{d.date()}: {why}" for d, why in sorted(dropped.items())]
+    return Panel(panel.open[keep], panel.close[keep], panel.volume[keep]), notes
+
+
 def _yfinance(tickers, start) -> dict[str, pd.DataFrame]:
     import yfinance as yf
 
