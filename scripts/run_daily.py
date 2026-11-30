@@ -42,9 +42,13 @@ def markets_to_fetch(today) -> list[str]:
     return [k for k in MARKETS if not engines.market_retired(k, today)]
 
 
-def usable_days(panel, market: str, today):
-    """What a night may trade on: finished days only, and for stocks regular sessions only (data.regular_days)."""
-    return data.regular_days(data.complete_days(panel, today), market)
+def usable_days(panel, market: str, today, stored=None):
+    """What a night may trade on: finished days only, and for stocks regular sessions only (data.regular_days).
+
+    `stored` is the price history already kept from earlier nights; only days after its last one are judged.
+    """
+    after = stored.dates.max() if stored is not None and not stored.close.empty else None
+    return data.regular_days(data.complete_days(panel, today), market, after=after)
 
 
 def live_summary(skips, states: dict | None = None, today=None) -> dict:
@@ -83,17 +87,17 @@ def main():
         if k not in markets_to_fetch(today):
             print(f"{k}: every account has retired; no prices fetched")
             continue
+        # The days already used are kept as first downloaded (see data.freeze); only new days are added.
+        path = LIVE / f"prices_{k}.csv"
+        raw, scale = data.load_frozen(path)
         try:
-            fresh, dropped_days[k] = usable_days(data.fetch(m, DATA_START), k, today)
+            fresh, dropped_days[k] = usable_days(data.fetch(m, DATA_START), k, today, stored=raw)
             for line in dropped_days[k]:
                 print(f"{k}: not a regular session, left out: {line}")
         except Exception as exc:  # a failed source skips that market; it never trades on bad data
             print(f"{k}: fetch failed: {exc}")
             panels[k] = None
             continue
-        # The days already used are kept as first downloaded (see data.freeze); only new days are added.
-        path = LIVE / f"prices_{k}.csv"
-        raw, scale = data.load_frozen(path)
         _, raw, scale, splits[k] = data.freeze(fresh, raw, scale)
         data.save_frozen(path, raw, scale)
         # Trade on the prices as stored (a CSV round trip moves the last digit), so a replay reads exactly them.

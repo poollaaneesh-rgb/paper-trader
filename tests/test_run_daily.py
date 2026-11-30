@@ -49,3 +49,22 @@ def test_a_night_trades_on_finished_regular_sessions_only():
     # Coins trade every day: the same rows are a finished Sunday and a forming Monday.
     out, dropped = rd.usable_days(Panel(*frames), "crypto", monday)
     assert out.dates.max() == sunday and dropped == []
+
+
+def test_a_night_judges_only_days_newer_than_its_stored_prices():
+    import pandas as pd
+
+    from paper_trader.data import Panel
+    from tests.conftest import make_panel
+
+    rd = _load()
+    p = make_panel(n_days=40, freq="B")
+    odd = Panel(p.open, p.close, p.volume.copy())
+    odd.volume.loc[p.dates[30]] = odd.volume.loc[p.dates[30]] * 0.02
+    today = p.dates.max() + pd.Timedelta(days=1)
+    out, notes = rd.usable_days(
+        odd, "stocks", today, stored=Panel(p.open.iloc[:36], p.close.iloc[:36], p.volume.iloc[:36])
+    )
+    assert notes == [] and out.dates.max() == p.dates.max()
+    out, notes = rd.usable_days(odd, "stocks", today, stored=None)
+    assert out.dates.max() == p.dates[29] and len(notes) == 1

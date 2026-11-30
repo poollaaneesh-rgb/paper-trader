@@ -43,26 +43,57 @@ def complete_days(panel: Panel, today_utc) -> Panel:
 # the stored history (2015 to 2026, a half day) had 26% of its 20-day median; a night session trades a few percent.
 THIN_DAY = 0.10
 THIN_WINDOW = 20
+# Full-day New York Stock Exchange closures (nyse.com/markets/hours-calendars, read 2026-11-30). A thin candle on one
+# of these is a night session and is dropped; a thin candle on any other weekday, or past this list, is waited for.
+NYSE_HOLIDAYS = frozenset(
+    (
+        *("2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25"),
+        *("2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25"),
+        *("2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31"),
+        *("2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"),
+        *("2028-01-17", "2028-02-21", "2028-04-14", "2028-05-29", "2028-06-19"),
+        *("2028-07-04", "2028-09-04", "2028-11-23", "2028-12-25"),
+    )
+)
 
 
-def regular_days(panel: Panel, market: str) -> tuple[Panel, list[str]]:
-    """Stocks only: the panel without rows that are not a regular session, and one line for each row dropped.
+def regular_days(panel: Panel, market: str, after=None) -> tuple[Panel, list[str]]:
+    """Stocks only: the panel without rows that are not a regular session, and one line for each thing left out.
 
-    A dropped row is never traded on and never stored. If a real day is dropped (a source that sent no volume),
-    it is picked up on the first night it arrives whole, because the run processes every day after the last one.
+    - A row dated on a weekend is dropped.
+    - A thin row on a market holiday is dropped: the exchange was shut, so the candle is a night session's.
+    - A thin row on any other weekday may be a real day whose volume has not arrived. The panel stops in front of
+      it, so that day and every day after it wait for a later night. Skipping it and trading the next day would
+      leave a hole in the stored record for good, because stored days are never revisited.
+
+    Only days after `after` (the last stored day) are judged thin: what is already in the record stays as it is.
+    A left-out row is never traded on and never stored. If a thin trading day never arrives whole, the market
+    stops getting new days and the stale check and the watchdog say so.
     """
     if market != "stocks" or panel.close.empty:
         return panel, []
-    dropped: dict[pd.Timestamp, str] = {d: "dated on a weekend" for d in panel.dates[panel.dates.dayofweek >= 5]}
-    shares = panel.volume.drop(index=list(dropped)).sum(axis=1, skipna=True)
+    notes: dict[pd.Timestamp, str] = {d: "dated on a weekend" for d in panel.dates[panel.dates.dayofweek >= 5]}
+    shares = panel.volume.drop(index=list(notes)).sum(axis=1, skipna=True)
     usual = shares.rolling(THIN_WINDOW).median().shift(1)
-    for d in shares.index[shares < THIN_DAY * usual]:
-        dropped[d] = f"volume is {shares[d] / usual[d]:.1%} of the {THIN_WINDOW}-day median, under {THIN_DAY:.0%}"
-    if not dropped:
+    thin = shares.index[shares < THIN_DAY * usual]
+    if after is not None:
+        thin = thin[thin > pd.Timestamp(after)]
+    stop = None
+    for d in thin:
+        size = f"volume is {shares[d] / usual[d]:.1%} of the {THIN_WINDOW}-day median, under {THIN_DAY:.0%}"
+        if f"{d:%Y-%m-%d}" in NYSE_HOLIDAYS:
+            notes[d] = f"a market holiday; {size}"
+        else:
+            stop = d
+            notes[d] = f"{size}; nothing from this day on is used until it arrives whole"
+            break
+    if not notes:
         return panel, []
-    keep = ~panel.dates.isin(list(dropped))
-    notes = [f"{d.date()}: {why}" for d, why in sorted(dropped.items())]
-    return Panel(panel.open[keep], panel.close[keep], panel.volume[keep]), notes
+    keep = ~panel.dates.isin(list(notes))
+    if stop is not None:
+        keep &= panel.dates < stop
+    lines = [f"{d.date()}: {why}" for d, why in sorted(notes.items()) if stop is None or d <= stop]
+    return Panel(panel.open[keep], panel.close[keep], panel.volume[keep]), lines
 
 
 def _yfinance(tickers, start) -> dict[str, pd.DataFrame]:

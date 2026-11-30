@@ -103,9 +103,14 @@ What could change is how a price source stamps the new hours. Two checks keep a 
 - `data.complete_days` keeps days strictly before the run's UTC date. The run fires at 04:17 UTC, 11:17 PM New York,
   when the overnight session is two hours old; its trades carry the next trade date, which is the run's UTC date, so
   that candle is dropped as still forming. This was already true and is now pinned by a test.
-- `data.regular_days` (new) drops a stock row dated on a weekend, and a row whose volume is under 10% of its 20-day
-  median. The thinnest real day in the stored history, 2015 to 2026, was a half day at 26%. A dropped row is never
-  traded on or stored, the run prints it, and `summary.json` lists it under `live.dropped_days`.
+- `data.regular_days` (new) leaves out a stock row dated on a weekend, and judges any new row whose volume is under
+  10% of its 20-day median. The thinnest real day in the stored history, 2015 to 2026, was a half day at 26%. On a
+  market holiday (NYSE's list, 2026 to 2028) a thin row is a night session and is dropped. On any other weekday it
+  may be a real day whose volume has not arrived, so the night stops in front of it and that day and the days after
+  it wait; skipping it would leave a hole in the stored record for good. Only days newer than the stored history are
+  judged. A left-out row is never traded on or stored, the run prints it, and `summary.json` lists it under
+  `live.dropped_days`. If a thin trading day never arrives whole, the stock accounts stop getting new days and the
+  stale check and the watchdog flag it.
 
 Not checked by code: whether a source ever folds night trades into a weekday's open or close. Yahoo's daily candles
 have left out the pre-market and after-hours sessions for years; the first runs after 6 December are the evidence.
