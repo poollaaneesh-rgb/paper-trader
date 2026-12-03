@@ -358,3 +358,11 @@ date,account,equity
 2026-11-30,ml_stocks,402.17
 2026-11-30,bench_spy,383.36
 2026-11-30,bench_eq_stocks,412.18
+2026-12-01,tournament_stocks,396.25
+2026-12-02,tournament_stocks,398.87
+2026-12-01,ml_stocks,406.84
+2026-12-02,ml_stocks,404.02
+2026-12-01,bench_spy,386.56
+2026-12-02,bench_spy,386.46
+2026-12-01,bench_eq_stocks,412.27
+2026-12-02,bench_eq_stocks,414.1
