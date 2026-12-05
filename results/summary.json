@@ -1,41 +1,42 @@
 {
-  "generated_at": "2026-12-04T05:19+00:00",
+  "generated_at": "2026-12-05T13:22+00:00",
   "live": {
     "phase": "live paper",
     "start": "2026-10-01",
     "start_cash": 400.0,
     "accounts": {
       "tournament_stocks": {
-        "final_equity": 399.11,
-        "total_return": -0.0022249999999999215,
+        "final_equity": 398.04,
+        "total_return": -0.004899999999999904,
         "max_drawdown": -0.06808428096889163,
-        "sharpe": -0.06693387815035724,
+        "sharpe": -0.16889319685239074,
         "win_rate": 0.5375722543352601,
         "n_trades": 357,
-        "days": 45,
+        "days": 46,
         "market": "stocks",
         "engine": "tournament",
         "bankrupt": null,
-        "return_30d": -0.009234664746915477,
+        "return_30d": -0.019726634650905073,
         "targets": {
           "XLF": 0.0077,
           "XLV": 0.0077,
           "XLY": 0.0077,
           "AAPL": 0.0077,
           "MSFT": 0.16,
-          "AMZN": 0.0077,
+          "NVDA": 0.16,
           "BRK-B": 0.0277,
           "V": 0.0077,
+          "JNJ": 0.0077,
           "PG": 0.0277,
           "COST": 0.0277,
           "LLY": 0.0277,
           "WMT": 0.0277,
           "MA": 0.0077,
-          "KO": 0.1677
+          "KO": 0.0077
         },
         "retired": null,
         "retired_cause": null,
-        "last_date": "2026-12-03"
+        "last_date": "2026-12-04"
       },
       "tournament_crypto": {
         "final_equity": 334.37,
@@ -55,17 +56,17 @@
         "last_date": "2026-11-16"
       },
       "ml_stocks": {
-        "final_equity": 402.59,
-        "total_return": 0.0064750000000000085,
+        "final_equity": 390.51,
+        "total_return": -0.023724999999999996,
         "max_drawdown": -0.1173923444976076,
-        "sharpe": 0.2135564398729614,
-        "win_rate": 0.515625,
-        "n_trades": 134,
-        "days": 45,
+        "sharpe": -0.42129606849385304,
+        "win_rate": 0.5230769230769231,
+        "n_trades": 136,
+        "days": 46,
         "market": "stocks",
         "engine": "ml",
         "bankrupt": null,
-        "return_30d": -0.011539689164968614,
+        "return_30d": -0.04464722575594482,
         "targets": {
           "MSFT": 0.2,
           "NVDA": 0.2,
@@ -75,7 +76,7 @@
         },
         "retired": null,
         "retired_cause": null,
-        "last_date": "2026-12-03"
+        "last_date": "2026-12-04"
       },
       "ml_crypto": {
         "final_equity": 313.47,
@@ -95,21 +96,21 @@
         "last_date": "2026-11-16"
       },
       "bench_spy": {
-        "final_equity": 386.63,
-        "total_return": -0.03342500000000004,
+        "final_equity": 380.82,
+        "total_return": -0.04795000000000005,
         "max_drawdown": -0.11457668711656444,
-        "sharpe": -0.7155479417680871,
+        "sharpe": -1.068257168824741,
         "win_rate": null,
         "n_trades": 1,
-        "days": 45,
+        "days": 46,
         "market": "stocks",
         "engine": "bench",
         "bankrupt": null,
-        "return_30d": -0.020098337388483434,
+        "return_30d": -0.05051361324424053,
         "targets": {},
         "retired": null,
         "retired_cause": null,
-        "last_date": "2026-12-03"
+        "last_date": "2026-12-04"
       },
       "bench_btc": {
         "final_equity": 308.54,
@@ -129,21 +130,21 @@
         "last_date": "2026-11-16"
       },
       "bench_eq_stocks": {
-        "final_equity": 412.51,
-        "total_return": 0.03127499999999994,
+        "final_equity": 410.5,
+        "total_return": 0.026250000000000107,
         "max_drawdown": -0.07206530918645015,
-        "sharpe": 1.3086977730095906,
+        "sharpe": 1.1095008495597447,
         "win_rate": null,
         "n_trades": 30,
-        "days": 45,
+        "days": 46,
         "market": "stocks",
         "engine": "bench_eq",
         "bankrupt": null,
-        "return_30d": -0.010530103142240343,
+        "return_30d": -0.03701792249225855,
         "targets": {},
         "retired": null,
         "retired_cause": null,
-        "last_date": "2026-12-03"
+        "last_date": "2026-12-04"
       },
       "bench_eq_crypto": {
         "final_equity": 271.88,
